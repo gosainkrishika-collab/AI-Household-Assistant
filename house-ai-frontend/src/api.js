@@ -11,6 +11,7 @@
  * ----------------------------------------------------------------------
  */
 const API_URL = import.meta.env.VITE_API_URL;
+import.meta.env.REACT_APP_API_URL
 
 // The login token lives in localStorage so you stay logged in after a refresh
 export const getToken = () => localStorage.getItem("token");

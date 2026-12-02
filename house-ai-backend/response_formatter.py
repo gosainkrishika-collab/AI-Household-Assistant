@@ -5,7 +5,7 @@ from langchain_core.messages import SystemMessage, HumanMessage
 
 #import the shared state and chatgroq instance
 from intent_ai_agent import HouseState, llm
-
+from youtube_service import get_video_suggestions, format_videos
 
 RESPONSE_FORMATTER_SYSTEM_PROMPT = """
 You are the Response Formatter for a Smart Household Assistant.
@@ -198,6 +198,32 @@ I'm sorry, but I don't have enough information to provide a useful response at t
 
 """
 
+def build_video_section(state: HouseState) -> str:
+    videos = []
+
+    recipe = state.get("recipe_name")
+    device = state.get("device")
+    problem = state.get("problem")
+    energy = state.get("energy_issue")
+
+    # Don't recommend a recipe video if the food was flagged unsafe
+    if recipe and state.get("safety_status") != "unsafe":
+        videos += get_video_suggestions(recipe, category="food")
+
+    if device:
+        videos += get_video_suggestions(f"{device} {problem or ''}".strip(), category="appliance")
+
+    if energy:
+        videos += get_video_suggestions(energy, category="energy")
+
+    return format_videos(videos) if videos else ""
+
+
+
+
+
+
+
 
 #response formatter langgraph node
 
@@ -212,6 +238,12 @@ def response_formatter_node(state: HouseState) -> HouseState:
         ])
 
         state["final_response"] = response.content.strip()
+
+        # Append YouTube suggestions (a failure here must never break the answer)
+        try:
+            state["final_response"] += build_video_section(state)
+        except Exception as e:
+            print("Video suggestion error:", e)
 
     except Exception as e:
         print("Response Formatter Error:", e)

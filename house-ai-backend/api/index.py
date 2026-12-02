@@ -5,6 +5,10 @@ from graph import graph
 import database
 from auth import hash_password, check_password, get_token, get_current_user
 from youtube_service import get_youtube_link
+
+from dotenv import load_dotenv
+
+load_dotenv()
 # Create the database tables the first time the server starts
 #database.init_db()
 
@@ -18,7 +22,7 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-         "https://ai-household-assistant-p86f.vercel.app",
+        "https://ai-household-assistant-p86f.vercel.app",
         "http://localhost:5173",  # local Vite dev server
         "http://127.0.0.1:5173",
     ],
@@ -97,9 +101,9 @@ def chat(request: ChatRequest, user=Depends(get_current_user)):
 
     if isinstance(answer, str):
         answer_lower = answer.lower()
+        if "ingredients:" in answer_lower and "instructions:" in answer_lower:
+            youtube_link = get_youtube_link(request.message)
 
-    if "ingredients:" in answer_lower and "instructions:" in answer_lower:
-        youtube_link = get_youtube_link(request.message)
     # Save response in database
     query_id = database.save_query(
         user["id"],
