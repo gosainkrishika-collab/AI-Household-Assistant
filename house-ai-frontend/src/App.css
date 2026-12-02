@@ -482,3 +482,17 @@ body {
 .link-button:hover {
   text-decoration: underline;
 }
+
+
+.answer-link {
+  display: inline-block;
+  color: #8ee6b0;
+  font-weight: 600;
+  text-decoration: underline;
+  margin: 4px 0;
+  cursor: pointer;
+}
+
+.answer-link:hover {
+  color: #ffffff;
+}

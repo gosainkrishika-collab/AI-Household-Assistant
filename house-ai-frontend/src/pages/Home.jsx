@@ -1,5 +1,49 @@
+
 import { useState, useRef } from "react";
 import { askAssistant } from "../api";
+
+// Convert URLs in AI responses into clickable links
+function renderAnswerWithLinks(text) {
+  const urlRegex = /https?:\/\/[^\s<>"']+/g;
+  const parts = [];
+  let lastIndex = 0;
+  let match;
+  let key = 0;
+
+  while ((match = urlRegex.exec(text)) !== null) {
+    const rawUrl = match[0];
+
+    // Remove punctuation from the end of the URL
+    const url = rawUrl.replace(/[.,!?;:)\]}]+$/, "");
+    const punctuation = rawUrl.slice(url.length);
+
+    parts.push(text.slice(lastIndex, match.index));
+
+    if (url) {
+      const isYouTube =
+        /youtube\.com|youtu\.be/i.test(url);
+
+      parts.push(
+        <a
+          key={key++}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="answer-link"
+        >
+          {isYouTube ? "▶ Watch on YouTube" : url}
+        </a>
+      );
+    }
+
+    parts.push(punctuation);
+    lastIndex = match.index + rawUrl.length;
+  }
+
+  parts.push(text.slice(lastIndex));
+
+  return parts;
+}
 
 export default function Home() {
   const [query, setQuery] = useState("");
@@ -16,12 +60,12 @@ export default function Home() {
     setErrorMsg(null);
 
     try {
-      // The backend saves this query to your History automatically
       const reply = await askAssistant(trimmed);
       setAnswer(reply);
-      // (We no longer clear the search bar here, so your question stays put)
     } catch {
-      setErrorMsg("Couldn't reach the assistant — try again in a moment.");
+      setErrorMsg(
+        "Couldn't reach the assistant — try again in a moment."
+      );
     } finally {
       setIsLoading(false);
       inputRef.current?.focus();
@@ -36,11 +80,13 @@ export default function Home() {
     <>
       <header className="hero">
         <span className="eyebrow">Household AI Assistant</span>
+
         <h1 className="hero-title">
           Ask your home
           <br />
           anything.
         </h1>
+
         <p className="hero-subtitle">
           Food safety, appliances, or energy saving — ask in plain
           language and get a recommendation back.
@@ -58,6 +104,7 @@ export default function Home() {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
           />
+
           <button
             className="query-submit"
             onClick={handleSubmit}
@@ -67,12 +114,19 @@ export default function Home() {
           </button>
         </div>
 
-        {errorMsg && <p className="fallback-note">{errorMsg}</p>}
+        {errorMsg && (
+          <p className="fallback-note">{errorMsg}</p>
+        )}
 
         {answer && !errorMsg && (
           <div className="answer-card">
-            <span className="answer-label">Recommendation</span>
-            <p className="answer-text">{answer}</p>
+            <span className="answer-label">
+              Recommendation
+            </span>
+
+            <p className="answer-text">
+              {renderAnswerWithLinks(answer)}
+            </p>
           </div>
         )}
       </section>
